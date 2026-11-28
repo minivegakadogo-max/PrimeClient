@@ -1,0 +1,56 @@
+name: Build Immortality Loop
+
+on:
+  push:
+    branches:
+      - immortality-loop
+    paths:
+      - 'mods/immortality-loop/**'
+      - '.github/workflows/immortality-loop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.3'
+
+      - name: Build Immortality Loop
+        run: gradle -p mods/immortality-loop clean build --no-daemon --stacktrace
+
+      - name: Upload compiled JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: immortality-loop-mc26.3-v1.0.0
+          path: mods/immortality-loop/build/libs/immortality-loop-1.0.0.jar
+          if-no-files-found: error
+
+      - name: Publish prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: immortality-loop-v1.0.0
+          target_commitish: immortality-loop
+          name: Immortality Loop v1.0.0 — Minecraft 26.3
+          prerelease: true
+          make_latest: false
+          files: mods/immortality-loop/build/libs/immortality-loop-1.0.0.jar
+          body: |
+            Experimental Fabric client-side cooldown loop for Minecraft Java 26.3.
+
+            Press K to toggle a per-client-tick refresh of LivingEntity.damageCooldownTime to 20 ticks. The first 10 ticks are the normal 0.5-second damage-immunity window for most equal-or-weaker follow-up hits.
+
+            This is not server-side immortality. A remote anarchy server calculates damage independently and does not receive the local field write.

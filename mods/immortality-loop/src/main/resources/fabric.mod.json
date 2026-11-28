@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "immortalityloop",
+  "version": "${version}",
+  "name": "Immortality Loop",
+  "description": "Experimental local 0.5-second damage cooldown window refresh. Does not override remote server damage.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.prime.immortalityloop.ImmortalityLoopClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "immortalityloop.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
