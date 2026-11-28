@@ -4,10 +4,12 @@ package com.primeclient.module;
  * The click GUI tabs.
  */
 public enum Category {
-	HUD("HUD"),
-	VISUAL("Visual"),
+	COMBAT("Combat"),
+	MOVEMENT("Movement"),
 	PLAYER("Player"),
-	MISC("Misc");
+	VISUAL("Visual"),
+	MISC("Misc"),
+	HUD("HUD");
 
 	private final String label;
 

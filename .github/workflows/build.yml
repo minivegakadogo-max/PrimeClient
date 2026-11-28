@@ -31,18 +31,20 @@ jobs:
       - name: Upload build output
         uses: actions/upload-artifact@v4
         with:
-          name: primeclient-1.0.0
-          path: build/libs/primeclient-1.0.0.jar
+          name: primeclient-1.1.0
+          path: build/libs/primeclient-1.1.0.jar
 
       - name: Publish the compiled jar
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: PrimeClient 1.0.0
-          files: build/libs/primeclient-1.0.0.jar
+          tag_name: v1.1.0
+          name: PrimeClient 1.1.0
+          files: build/libs/primeclient-1.1.0.jar
           body: |
-            PrimeClient 1.0.0 - blue client-side Fabric client for Minecraft 26.3.
+            PrimeClient 1.1.0 - blue client-side Fabric client for Minecraft 26.3.
+
+            KillAura, Velocity, Fly, Speed, NoFall, Scaffold, XRay, Fullbright, Zoom, BaseFinder and the HUD suite.
 
             Drop the jar into .minecraft/mods together with Fabric API for 26.3 and Fabric Loader 0.20.1+.
 
-            Press RightShift in game for the ClickGUI.
+            Press RightShift in game for the ClickGUI. Left click toggles, right click opens the sliders.

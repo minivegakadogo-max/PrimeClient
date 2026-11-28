@@ -1,5 +1,8 @@
 package com.primeclient.module;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A single toggleable feature. HUD elements are modules too, so every element can be switched
  * on and off from the click GUI and listed in the array list.
@@ -8,6 +11,7 @@ public class Module {
 	private final String name;
 	private final String description;
 	private final Category category;
+	private final List<Setting> settings = new ArrayList<>();
 	private boolean enabled;
 
 	public Module(String name, String description, Category category) {
@@ -30,6 +34,20 @@ public class Module {
 
 	public boolean isEnabled() {
 		return this.enabled;
+	}
+
+	public List<Setting> settings() {
+		return this.settings;
+	}
+
+	public boolean hasSettings() {
+		return !this.settings.isEmpty();
+	}
+
+	protected Setting setting(String name, double value, double min, double max, double step) {
+		Setting setting = new Setting(name, value, min, max, step);
+		this.settings.add(setting);
+		return setting;
 	}
 
 	public void toggle() {

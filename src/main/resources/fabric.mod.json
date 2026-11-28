@@ -3,7 +3,7 @@
 	"id": "primeclient",
 	"version": "${version}",
 	"name": "PrimeClient",
-	"description": "PrimeClient - a blue, sharply designed client-side Fabric client with a custom HUD and ClickGUI.",
+	"description": "PrimeClient - a blue, sharply designed client-side Fabric client for Minecraft 26.3 with a custom HUD and ClickGUI.",
 	"authors": [
 		"PrimeClient"
 	],
@@ -15,6 +15,9 @@
 			"com.primeclient.PrimeClient"
 		]
 	},
+	"mixins": [
+		"primeclient.mixins.json"
+	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",

@@ -4,6 +4,7 @@ import com.primeclient.PrimeClient;
 import com.primeclient.module.Category;
 import com.primeclient.module.Module;
 import com.primeclient.module.ModuleManager;
+import com.primeclient.module.Setting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -13,19 +14,24 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class ClickGuiScreen extends Screen {
-	private static final int PANEL_WIDTH = 444;
-	private static final int PANEL_HEIGHT = 286;
+	private static final int PANEL_WIDTH = 470;
+	private static final int PANEL_HEIGHT = 318;
 	private static final int SIDEBAR_WIDTH = 108;
 	private static final int ROW_HEIGHT = 34;
 	private static final int ROW_GAP = 6;
+	private static final int SETTING_HEIGHT = 24;
 
 	private final Map<Module, Float> hover = new HashMap<>();
+	private final Set<Module> expanded = new HashSet<>();
 	private final List<Module> visibleModules = new ArrayList<>();
-	private Category category = Category.HUD;
+	private final List<Row> layoutRows = new ArrayList<>();
+	private Category category = Category.COMBAT;
 	private long openedAt;
 	private long lastFrame;
 	private int panelX;
@@ -74,7 +80,7 @@ public class ClickGuiScreen extends Screen {
 
 		Theme.rect(graphics, x + 12, y + 42, PANEL_WIDTH - 24, 1, Theme.withAlpha(Theme.ACCENT, 0.28F * fade));
 
-		this.renderSidebar(graphics, mouseX, mouseY, delta, fade);
+		this.renderSidebar(graphics, mouseX, mouseY, fade);
 		this.renderModules(graphics, mouseX, mouseY, delta, fade);
 
 		Theme.text(graphics, this.font, this.category.label() + " features", x + SIDEBAR_WIDTH + 30, y + PANEL_HEIGHT - 18, Theme.withAlpha(Theme.TEXT_DIM, fade));
@@ -82,7 +88,7 @@ public class ClickGuiScreen extends Screen {
 		Theme.text(graphics, this.font, footer, x + PANEL_WIDTH - 16 - this.font.width(footer), y + PANEL_HEIGHT - 18, Theme.withAlpha(Theme.ACCENT, fade));
 	}
 
-	private void renderSidebar(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, float fade) {
+	private void renderSidebar(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float fade) {
 		int x = this.panelX + 14;
 		int y = this.panelY + 54;
 
@@ -109,33 +115,77 @@ public class ClickGuiScreen extends Screen {
 
 	private void renderModules(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, float fade) {
 		int x = this.panelX + SIDEBAR_WIDTH + 30;
-		int y = this.panelY + 54;
+		int startY = this.panelY + 54;
 		int width = PANEL_WIDTH - SIDEBAR_WIDTH - 44;
 
-		int index = 0;
+		this.layoutRows(startY);
 
-		for (Module module : this.visibleModules) {
-			int rowY = y + index * (ROW_HEIGHT + ROW_GAP);
-			boolean hovered = isInside(mouseX, mouseY, x, rowY, width, ROW_HEIGHT);
+		for (Row row : this.layoutRows) {
+			Module module = row.module;
+			boolean hovered = isInside(mouseX, mouseY, x, row.y, width, ROW_HEIGHT);
 			float target = hovered ? 1.0F : 0.0F;
 			float current = this.hover.getOrDefault(module, 0.0F);
 			current += (target - current) * Math.min(1.0F, delta * 14.0F);
 			this.hover.put(module, current);
 
 			int background = Theme.lerp(Theme.withAlpha(Theme.CARD, fade), Theme.withAlpha(Theme.CARD_HOVER, fade), current);
-			Theme.roundedRect(graphics, x, rowY, width, ROW_HEIGHT, 8, background);
+			Theme.roundedRect(graphics, x, row.y, width, row.height, 8, background);
 
 			if (module.isEnabled()) {
-				Theme.roundedRect(graphics, x, rowY + 7, 3, ROW_HEIGHT - 14, 1, Theme.withAlpha(Theme.ACCENT, fade));
+				Theme.roundedRect(graphics, x, row.y + 7, 3, ROW_HEIGHT - 14, 1, Theme.withAlpha(Theme.ACCENT, fade));
 			}
 
-			Theme.text(graphics, this.font, module.name(), x + 14, rowY + 7,
+			Theme.text(graphics, this.font, module.name(), x + 14, row.y + 7,
 				Theme.withAlpha(module.isEnabled() ? Theme.TEXT : 0xFFC6D4E8, fade));
-			Theme.text(graphics, this.font, module.description(), x + 14, rowY + 19,
+			Theme.text(graphics, this.font, module.description(), x + 14, row.y + 19,
 				Theme.withAlpha(Theme.lerp(Theme.TEXT_DIM, Theme.ACCENT_LIGHT, current), fade));
 
-			this.renderSwitch(graphics, x + width - 38, rowY + (ROW_HEIGHT - 14) / 2, module.isEnabled(), fade);
-			index++;
+			if (module.hasSettings()) {
+				String hint = this.expanded.contains(module) ? "−" : "+";
+				Theme.text(graphics, this.font, hint, x + width - 54, row.y + 13, Theme.withAlpha(Theme.ACCENT_LIGHT, fade));
+			}
+
+			this.renderSwitch(graphics, x + width - 38, row.y + (ROW_HEIGHT - 14) / 2, module.isEnabled(), fade);
+
+			if (this.expanded.contains(module)) {
+				int settingY = row.y + ROW_HEIGHT + 2;
+
+				for (Setting setting : module.settings()) {
+					this.renderSetting(graphics, x, settingY, width, setting, fade);
+					settingY += SETTING_HEIGHT;
+				}
+			}
+		}
+	}
+
+	private void renderSetting(GuiGraphicsExtractor graphics, int x, int y, int width, Setting setting, float fade) {
+		int barX = x + 14;
+		int barY = y + 13;
+		int barWidth = width - 96;
+
+		Theme.text(graphics, this.font, setting.name(), barX, y + 2, Theme.withAlpha(Theme.TEXT_DIM, fade));
+		Theme.roundedRect(graphics, barX, barY, barWidth, 4, 2, Theme.withAlpha(0xFF243B5E, fade));
+		Theme.roundedRect(graphics, barX, barY, Math.max(2, (int) (barWidth * setting.fraction())), 4, 2, Theme.withAlpha(Theme.ACCENT, fade));
+		Theme.roundedRect(graphics, barX + (int) (barWidth * setting.fraction()) - 2, barY - 3, 4, 10, 2, Theme.withAlpha(0xFFFFFFFF, fade));
+
+		String value = setting.display();
+		Theme.text(graphics, this.font, value, x + width - 14 - this.font.width(value), y + 6, Theme.withAlpha(Theme.ACCENT_LIGHT, fade));
+	}
+
+	private void layoutRows(int startY) {
+		this.layoutRows.clear();
+		int y = startY;
+
+		for (Module module : this.visibleModules) {
+			int height = ROW_HEIGHT;
+
+			if (this.expanded.contains(module)) {
+				height += module.settings().size() * SETTING_HEIGHT + 2;
+			}
+
+			Row row = new Row(module, y, height);
+			this.layoutRows.add(row);
+			y += height + ROW_GAP;
 		}
 	}
 
@@ -158,7 +208,9 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() != 0) {
+		int button = event.button();
+
+		if (button != 0 && button != 1) {
 			return super.mouseClicked(event, doubleClick);
 		}
 
@@ -178,6 +230,7 @@ public class ClickGuiScreen extends Screen {
 					this.visibleModules.clear();
 					this.visibleModules.addAll(ModuleManager.byCategory(value));
 					this.hover.clear();
+					this.layoutRows(this.panelY + 54);
 				}
 
 				return true;
@@ -187,19 +240,45 @@ public class ClickGuiScreen extends Screen {
 		}
 
 		int x = this.panelX + SIDEBAR_WIDTH + 30;
-		int y = this.panelY + 54;
 		int width = PANEL_WIDTH - SIDEBAR_WIDTH - 44;
-		int rowIndex = 0;
 
-		for (Module module : this.visibleModules) {
-			int rowY = y + rowIndex * (ROW_HEIGHT + ROW_GAP);
+		this.layoutRows(this.panelY + 54);
 
-			if (isInside(mouseX, mouseY, x, rowY, width, ROW_HEIGHT)) {
-				module.toggle();
+		for (Row row : this.layoutRows) {
+			if (mouseY >= row.y + ROW_HEIGHT && this.expanded.contains(row.module)) {
+				int settingY = row.y + ROW_HEIGHT + 2;
+
+				for (Setting setting : row.module.settings()) {
+					if (isInside(mouseX, mouseY, x + 14, settingY, width - 96, SETTING_HEIGHT)) {
+						if (button == 0) {
+							setting.setFromFraction((mouseX - (x + 14)) / (float) (width - 96));
+						}
+
+						return true;
+					}
+
+					settingY += SETTING_HEIGHT;
+				}
+			}
+
+			if (!isInside(mouseX, mouseY, x, row.y, width, ROW_HEIGHT)) {
+				continue;
+			}
+
+			if (button == 1) {
+				if (row.module.hasSettings()) {
+					if (!this.expanded.remove(row.module)) {
+						this.expanded.add(row.module);
+					}
+
+					this.layoutRows(this.panelY + 54);
+				}
+
 				return true;
 			}
 
-			rowIndex++;
+			row.module.toggle();
+			return true;
 		}
 
 		return super.mouseClicked(event, doubleClick);
@@ -225,5 +304,8 @@ public class ClickGuiScreen extends Screen {
 	@Override
 	public boolean isPauseScreen() {
 		return false;
+	}
+
+	private record Row(Module module, int y, int height) {
 	}
 }
