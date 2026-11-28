@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "primeclient",
+	"version": "${version}",
+	"name": "PrimeClient",
+	"description": "PrimeClient - a blue, sharply designed client-side Fabric client with a custom HUD and ClickGUI.",
+	"authors": [
+		"PrimeClient"
+	],
+	"license": "MIT",
+	"icon": "assets/primeclient/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.primeclient.PrimeClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

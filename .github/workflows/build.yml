@@ -1,0 +1,48 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.3'
+
+      - name: Build the mod
+        run: gradle build --no-daemon --stacktrace
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: primeclient-1.0.0
+          path: build/libs/primeclient-1.0.0.jar
+
+      - name: Publish the compiled jar
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: PrimeClient 1.0.0
+          files: build/libs/primeclient-1.0.0.jar
+          body: |
+            PrimeClient 1.0.0 - blue client-side Fabric client for Minecraft 26.3.
+
+            Drop the jar into .minecraft/mods together with Fabric API for 26.3 and Fabric Loader 0.20.1+.
+
+            Press RightShift in game for the ClickGUI.
