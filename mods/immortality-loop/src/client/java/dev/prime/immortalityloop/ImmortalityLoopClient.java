@@ -31,11 +31,10 @@ public final class ImmortalityLoopClient implements ClientModInitializer {
             while (TOGGLE_KEY.consumeClick()) {
                 enabled = !enabled;
                 if (client.player != null) {
-                    client.player.displayClientMessage(
+                    client.player.sendOverlayMessage(
                             Component.literal(enabled
                                     ? "Immortality Loop: ON (local 0.5s window only)"
-                                    : "Immortality Loop: OFF"),
-                            true
+                                    : "Immortality Loop: OFF")
                     );
                 }
             }
